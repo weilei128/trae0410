@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>简易商城</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f5f5; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        .header { background: #fff; padding: 15px 20px; margin-bottom: 20px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .header h1 { color: #333; font-size: 24px; }
+        .user-info { display: flex; align-items: center; gap: 15px; }
+        .btn { padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; font-size: 14px; transition: all 0.3s; }
+        .btn-primary { background: #007bff; color: #fff; }
+        .btn-primary:hover { background: #0056b3; }
+        .btn-danger { background: #dc3545; color: #fff; }
+        .btn-danger:hover { background: #c82333; }
+        .btn-success { background: #28a745; color: #fff; }
+        .btn-success:hover { background: #218838; }
+        .btn-secondary { background: #6c757d; color: #fff; }
+        .btn-secondary:hover { background: #5a6268; }
+        .login-form { background: #fff; padding: 30px; border-radius: 8px; max-width: 400px; margin: 100px auto; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .login-form h2 { text-align: center; margin-bottom: 20px; color: #333; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; color: #666; }
+        .form-group input { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; font-size: 14px; }
+        .form-group input:focus { outline: none; border-color: #007bff; }
+        .captcha-row { display: flex; gap: 10px; align-items: center; }
+        .captcha-row input { flex: 1; }
+        .captcha-img { width: 120px; height: 40px; cursor: pointer; border-radius: 5px; border: 1px solid #ddd; }
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; }
+        .tab { padding: 10px 20px; background: #fff; border: none; border-radius: 5px; cursor: pointer; font-size: 14px; }
+        .tab.active { background: #007bff; color: #fff; }
+        .product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 20px; }
+        .product-card { background: #fff; border-radius: 8px; padding: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .product-card h3 { color: #333; margin-bottom: 10px; }
+        .product-card .price { color: #e74c3c; font-size: 20px; font-weight: bold; margin-bottom: 10px; }
+        .product-card .stock { color: #666; font-size: 14px; margin-bottom: 15px; }
+        .product-card .description { color: #999; font-size: 12px; margin-bottom: 15px; }
+        .order-form { display: flex; gap: 10px; align-items: center; }
+        .order-form input { width: 80px; padding: 8px; border: 1px solid #ddd; border-radius: 5px; }
+        .order-list { background: #fff; border-radius: 8px; padding: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .order-list h2 { margin-bottom: 20px; color: #333; }
+        .order-item { padding: 15px; border-bottom: 1px solid #eee; }
+        .order-item:last-child { border-bottom: none; }
+        .order-item .name { font-weight: bold; color: #333; }
+        .order-item .info { color: #666; font-size: 14px; margin-top: 5px; }
+        .hidden { display: none; }
+        .message { padding: 10px 15px; border-radius: 5px; margin-bottom: 15px; }
+        .message.success { background: #d4edda; color: #155724; }
+        .message.error { background: #f8d7da; color: #721c24; }
+    </style>
+</head>
+<body>
+    <div id="loginPage" class="login-form">
+        <h2>简易商城登录</h2>
+        <div id="loginMessage" class="hidden"></div>
+        <div class="form-group">
+            <label>用户名</label>
+            <input type="text" id="username" placeholder="请输入用户名">
+        </div>
+        <div class="form-group">
+            <label>密码</label>
+            <input type="password" id="password" placeholder="请输入密码">
+        </div>
+        <div class="form-group">
+            <label>验证码</label>
+            <div class="captcha-row">
+                <input type="text" id="captchaCode" placeholder="请输入验证码" maxlength="4">
+                <img id="captchaImg" class="captcha-img" onclick="refreshCaptcha()" alt="验证码">
+            </div>
+        </div>
+        <button class="btn btn-primary" style="width: 100%;" onclick="login()">登录</button>
+        <p style="margin-top: 15px; text-align: center; color: #999; font-size: 12px;">
+            普通用户: user1/user123 或 user2/user123<br>
+            管理员: admin/admin123
+        </p>
+    </div>
+
+    <div id="mainPage" class="container hidden">
+        <div class="header">
+            <h1>简易商城</h1>
+            <div class="user-info">
+                <span id="welcomeText"></span>
+                <button class="btn btn-secondary" onclick="logout()">退出</button>
+            </div>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('products')">商品列表</button>
+            <button class="tab" onclick="showTab('orders')">我的订单</button>
+            <button id="adminTab" class="tab hidden" onclick="location.href='/admin'">管理后台</button>
+        </div>
+
+        <div id="message" class="hidden"></div>
+
+        <div id="productsTab">
+            <div id="productGrid" class="product-grid"></div>
+        </div>
+
+        <div id="ordersTab" class="hidden">
+            <div class="order-list">
+                <h2>我的订单</h2>
+                <div id="orderList"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentUser = null;
+        let captchaKey = null;
+
+        async function loadCaptcha() {
+            try {
+                const response = await fetch('/api/captcha');
+                const data = await response.json();
+                if (data.success) {
+                    captchaKey = data.data.captchaKey;
+                    document.getElementById('captchaImg').src = data.data.captchaImage;
+                }
+            } catch (e) {
+                console.error('Failed to load captcha:', e);
+            }
+        }
+
+        function refreshCaptcha() {
+            loadCaptcha();
+        }
+
+        async function checkLogin() {
+            try {
+                const response = await fetch('/api/auth/current');
+                const data = await response.json();
+                if (data.success) {
+                    currentUser = data.data;
+                    showMainPage();
+                } else {
+                    loadCaptcha();
+                }
+            } catch (e) {
+                console.log('Not logged in');
+                loadCaptcha();
+            }
+        }
+
+        async function login() {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const captchaCode = document.getElementById('captchaCode').value;
+            
+            if (!username || !password) {
+                showMessage('loginMessage', '请输入用户名和密码', 'error');
+                return;
+            }
+            if (!captchaCode) {
+                showMessage('loginMessage', '请输入验证码', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password, captchaKey, captchaCode })
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    currentUser = data.data;
+                    showMainPage();
+                } else {
+                    showMessage('loginMessage', data.message, 'error');
+                    refreshCaptcha();
+                    document.getElementById('captchaCode').value = '';
+                }
+            } catch (e) {
+                showMessage('loginMessage', '登录失败，请重试', 'error');
+                refreshCaptcha();
+            }
+        }
+
+        async function logout() {
+            await fetch('/api/auth/logout', { method: 'POST' });
+            currentUser = null;
+            document.getElementById('loginPage').classList.remove('hidden');
+            document.getElementById('mainPage').classList.add('hidden');
+            document.getElementById('username').value = '';
+            document.getElementById('password').value = '';
+            document.getElementById('captchaCode').value = '';
+            loadCaptcha();
+        }
+
+        function showMainPage() {
+            document.getElementById('loginPage').classList.add('hidden');
+            document.getElementById('mainPage').classList.remove('hidden');
+            document.getElementById('welcomeText').textContent = 
+                `欢迎, ${currentUser.username}${currentUser.admin ? ' (管理员)' : ''}`;
+            
+            if (currentUser.admin) {
+                document.getElementById('adminTab').classList.remove('hidden');
+            }
+            
+            loadProducts();
+        }
+
+        function showTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            if (tab === 'products') {
+                document.getElementById('productsTab').classList.remove('hidden');
+                document.getElementById('ordersTab').classList.add('hidden');
+                loadProducts();
+            } else {
+                document.getElementById('productsTab').classList.add('hidden');
+                document.getElementById('ordersTab').classList.remove('hidden');
+                loadOrders();
+            }
+        }
+
+        async function loadProducts() {
+            const response = await fetch('/api/products');
+            const data = await response.json();
+            
+            const grid = document.getElementById('productGrid');
+            grid.innerHTML = data.data.map(p => `
+                <div class="product-card">
+                    <h3>${p.name}</h3>
+                    <div class="price">¥${p.price.toFixed(2)}</div>
+                    <div class="stock">库存: ${p.stock}</div>
+                    <div class="description">${p.description || ''}</div>
+                    <div class="order-form">
+                        <input type="number" id="qty-${p.id}" value="1" min="1" max="${p.stock}">
+                        <button class="btn btn-success" onclick="createOrder(${p.id})">购买</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function createOrder(productId) {
+            const qty = parseInt(document.getElementById(`qty-${productId}`).value);
+            
+            try {
+                const response = await fetch('/api/orders', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ productId, quantity: qty })
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    showMessage('message', '下单成功!', 'success');
+                    loadProducts();
+                } else {
+                    showMessage('message', data.message, 'error');
+                }
+            } catch (e) {
+                showMessage('message', '下单失败', 'error');
+            }
+        }
+
+        async function loadOrders() {
+            const response = await fetch('/api/orders/my');
+            const data = await response.json();
+            
+            const list = document.getElementById('orderList');
+            if (data.data.length === 0) {
+                list.innerHTML = '<p style="color: #999; text-align: center; padding: 20px;">暂无订单</p>';
+                return;
+            }
+            
+            list.innerHTML = data.data.map(o => `
+                <div class="order-item">
+                    <div class="name">${o.productName}</div>
+                    <div class="info">数量: ${o.quantity} | 总价: ¥${o.totalPrice.toFixed(2)} | 时间: ${o.orderTime}</div>
+                </div>
+            `).join('');
+        }
+
+        function showMessage(elementId, text, type) {
+            const el = document.getElementById(elementId);
+            el.textContent = text;
+            el.className = `message ${type}`;
+            el.classList.remove('hidden');
+            setTimeout(() => el.classList.add('hidden'), 3000);
+        }
+
+        checkLogin();
+    </script>
+</body>
+</html>
